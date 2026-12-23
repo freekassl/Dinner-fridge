@@ -105,19 +105,22 @@ body {
 .sync-pill[data-mode="error"] .dot { background: var(--red); }
 .sync-pill[data-mode="error"] { color: var(--red); }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
-.hdr-status { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
-.refresh-btn {
+.hdr-status { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: nowrap; }
+.refresh-btn, .push-btn {
   appearance: none; -webkit-appearance: none;
   flex: 0 0 auto; width: 32px; height: 32px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--card); color: var(--quiet);
   border: 1px solid var(--line); border-radius: 999px;
   font-family: inherit; font-size: 16px; line-height: 1;
-  cursor: pointer; transition: transform .12s ease, background .15s ease;
+  cursor: pointer; transition: transform .12s ease, background .15s ease, border-color .15s ease;
 }
-.refresh-btn:active { transform: scale(.92); background: var(--fill); }
+.refresh-btn:active, .push-btn:active { transform: scale(.92); background: var(--fill); }
 .refresh-btn .ico { display: inline-block; }
 .refresh-btn.spin .ico { animation: refresh-spin .42s ease-in-out; }
+.push-btn .ico { display: inline-block; font-size: 14px; line-height: 1; opacity: .5; filter: grayscale(1); }
+.push-btn.on { border-color: var(--accent); background: var(--accent-bg); }
+.push-btn.on .ico { opacity: 1; filter: none; }
 @keyframes refresh-spin { to { transform: rotate(360deg); } }
 .hdr-sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .date-pill {
@@ -377,6 +380,7 @@ body {
         <span class="sync-pill" id="syncPill" data-mode="local" title="동기화 상태">
           <i class="dot"></i><span id="syncText">로컬 모드 · 시트 연동 전</span>
         </span>
+        <button type="button" class="push-btn" id="pushBtn" title="저녁 메뉴 알림 받기" aria-label="저녁 메뉴 알림 받기" aria-pressed="false"><span class="ico" aria-hidden="true">🔕</span></button>
         <button type="button" class="refresh-btn" id="refreshBtn" title="새로고침" aria-label="새로고침"><span class="ico" aria-hidden="true">↻</span></button>
       </div>
     </div>
@@ -1030,6 +1034,157 @@ body {
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2300);
   }
 
+  /* ---------- push notifications / app badge ---------- */
+
+  var PUSH_URL = '';
+  try { PUSH_URL = String((window.DINNER_FRIDGE_PUSH_URL || '')).trim().replace(/\/+$/, ''); } catch (e) { PUSH_URL = ''; }
+  var VAPID_PUBLIC_KEY = '';
+  try { VAPID_PUBLIC_KEY = String((window.DINNER_FRIDGE_VAPID_PUBLIC_KEY || '')).trim(); } catch (e) { VAPID_PUBLIC_KEY = ''; }
+
+  var pushBtn = document.getElementById('pushBtn');
+  var pushBusy = false;
+  var swReg = null;
+
+  function isStandaloneMode() {
+    if (window.navigator.standalone === true) return true;
+    try { return !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; }
+  }
+
+  function pushApiAvailable() {
+    return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
+  }
+
+  function urlBase64ToUint8Array(b64) {
+    var pad = '='.repeat((4 - (b64.length % 4)) % 4);
+    var base64 = (b64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(base64);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function setPushUI(on) {
+    if (!pushBtn) return;
+    pushBtn.classList.toggle('on', !!on);
+    pushBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var ico = pushBtn.querySelector('.ico');
+    if (ico) ico.textContent = on ? '🔔' : '🔕';
+    var label = on ? '저녁 메뉴 알림 켜짐 · 누르면 끄기' : '저녁 메뉴 알림 받기';
+    pushBtn.title = label;
+    pushBtn.setAttribute('aria-label', label);
+  }
+
+  function clearBadge() {
+    try {
+      if (navigator.clearAppBadge) {
+        var p = navigator.clearAppBadge();
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  function refreshPushState() {
+    if (!swReg || !swReg.pushManager) { setPushUI(false); return Promise.resolve(false); }
+    return swReg.pushManager.getSubscription().then(function (sub) {
+      var on = !!sub;
+      setPushUI(on);
+      return on;
+    }).catch(function () { setPushUI(false); return false; });
+  }
+
+  function requestNotifPermission() {
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin(v) { if (!done) { done = true; resolve(v); } }
+      try {
+        var r = Notification.requestPermission(function (v) { fin(v); });
+        if (r && typeof r.then === 'function') r.then(fin).catch(function () { fin(Notification.permission); });
+      } catch (e) { fin(Notification.permission); }
+    });
+  }
+
+  function pushServerPost(path, body) {
+    return fetch(PUSH_URL + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    }).then(function (res) { return res.json().catch(function () { return null; }); });
+  }
+
+  function unsubscribePush() {
+    return swReg.pushManager.getSubscription().then(function (sub) {
+      if (!sub) return null;
+      var endpoint = sub.endpoint;
+      return sub.unsubscribe().then(function () {
+        if (!PUSH_URL) return null;
+        return pushServerPost('/unsubscribe', { endpoint: endpoint }).catch(function () { return null; });
+      });
+    });
+  }
+
+  function enablePush() {
+    return requestNotifPermission().then(function (perm) {
+      if (perm !== 'granted') {
+        showToast(perm === 'denied' ? '알림 권한이 꺼져 있어요 · 아이폰 설정에서 켜 주세요' : '알림을 허용해야 받을 수 있어요');
+        return false;
+      }
+      var keyBytes = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+      return swReg.pushManager.getSubscription().then(function (existing) {
+        return existing || swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes });
+      }).then(function (sub) {
+        var data = (sub && sub.toJSON) ? sub.toJSON() : sub;
+        return pushServerPost('/subscribe', {
+          subscription: {
+            endpoint: data.endpoint,
+            keys: { p256dh: data.keys.p256dh, auth: data.keys.auth },
+            expirationTime: data.expirationTime || null
+          },
+          label: (isStandaloneMode() ? '홈화면 앱' : '브라우저') + ' · ' + (navigator.platform || 'iOS')
+        }).then(function (res) {
+          if (!res || !res.ok) throw new Error('subscribe failed');
+          setPushUI(true);
+          showToast('저녁 메뉴 알림을 켰어요');
+          return true;
+        }).catch(function () {
+          try { sub.unsubscribe(); } catch (e) {}
+          showToast('알림 등록에 실패했어요 · 잠시 후 다시 해 주세요');
+          return false;
+        });
+      });
+    }).catch(function () {
+      showToast('알림을 켜지 못했어요 · 잠시 후 다시 해 주세요');
+      return false;
+    });
+  }
+
+  function handlePushClick() {
+    if (pushBusy) return;
+    if (!PUSH_URL) { showToast('푸시 서버 연결 전이에요'); return; }
+    if (!isStandaloneMode()) { showToast('홈 화면에 추가한 앱에서 열어 주세요'); return; }
+    if (!pushApiAvailable()) { showToast('이 기기에서는 알림을 지원하지 않아요 (iOS 16.4+)'); return; }
+    if (!VAPID_PUBLIC_KEY) { showToast('푸시 공개키가 비어 있어요'); return; }
+    pushBusy = true;
+    var ready = swReg ? Promise.resolve(swReg) : navigator.serviceWorker.ready;
+    ready.then(function (reg) {
+      swReg = reg;
+      return reg.pushManager.getSubscription();
+    }).then(function (sub) {
+      if (sub) {
+        var ok = false;
+        try { ok = window.confirm('저녁 메뉴 알림을 끌까요?'); } catch (e) { ok = true; }
+        if (!ok) return false;
+        return unsubscribePush().then(function () {
+          setPushUI(false);
+          showToast('저녁 메뉴 알림을 껐어요');
+          return true;
+        });
+      }
+      return enablePush();
+    }).catch(function () {
+      showToast('알림 설정을 바꾸지 못했어요');
+    }).then(function () { pushBusy = false; });
+  }
+
   /* ---------- commit / sync ---------- */
 
   function commit(patch) {
@@ -1164,6 +1319,7 @@ body {
 
   function confirmSelected() {
     var m = currentMenu();
+    clearBadge();                     /* 메뉴를 확정하면 홈 화면 숫자 배지도 바로 지운다 */
     var at = new Date().toISOString();
     if (dirty.confirmed_v1 !== undefined) delete dirty.confirmed_v1;   /* 대기 중인 취소 패치가 새 확정을 덮지 않게 */
     var rec = { menu_id: m.id, menu_title: m.title, by: who, at: at, note: '' };
@@ -1297,6 +1453,21 @@ body {
   editAmt.addEventListener('keydown', function (e) { if (e.key === 'Enter') saveSheet(); });
   editEmoji.addEventListener('keydown', function (e) { if (e.key === 'Enter') editName.focus(); });
   editName.addEventListener('keydown', function (e) { if (e.key === 'Enter') editAmt.focus(); });
+
+  if (pushBtn) pushBtn.addEventListener('click', handlePushClick);
+  if ('serviceWorker' in navigator) {
+    try {
+      navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        swReg = reg;
+        return refreshPushState();
+      }).catch(function () { setPushUI(false); });
+    } catch (e) { setPushUI(false); }
+  } else {
+    setPushUI(false);
+  }
+  /* 알림을 눌러 앱이 열리거나 앱으로 돌아오면 배지를 지운다 */
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) clearBadge(); });
+  if (!document.hidden) clearBadge();
 
   /* ---------- boot ---------- */
 

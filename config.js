@@ -9,3 +9,13 @@
  * 비워 두면( "") 이 기기에만 저장하는 "로컬 모드"로 동작합니다.
  */
 window.DINNER_FRIDGE_API_URL = "https://script.google.com/macros/s/AKfycbxcGBpfOojEtkjMvuNjX03G68fQo7ryzgchXVWolvcInb_7dLtgtwutEbwbqsL2yQuN/exec";
+
+/* 저녁 메뉴 푸시 알림 (Cloudflare Worker 푸시 서버)
+ *
+ * - DINNER_FRIDGE_PUSH_URL : worker.js 를 Cloudflare Workers 에 배포한 뒤 그 주소를 넣습니다.
+ *     예) "https://dinner-fridge-push.<workers-subdomain>.workers.dev"
+ *   비워 두면 푸시 기능은 꺼지고 앱은 그대로 정상 동작합니다(🔔 버튼은 "푸시 서버 연결 전이에요" 안내만).
+ * - DINNER_FRIDGE_VAPID_PUBLIC_KEY : VAPID 공개키(공개해도 안전). 비밀키·ADMIN_TOKEN 은 여기 두지 마세요.
+ */
+window.DINNER_FRIDGE_PUSH_URL = "";
+window.DINNER_FRIDGE_VAPID_PUBLIC_KEY = "BDVUlpv28sAZaMYop2JOpMjOawr97Qwg9pJX8uvoF6QKPwQydfnrOCw0WKtp26gUZT7MESRbSbAMCIfObCIWA5s";
