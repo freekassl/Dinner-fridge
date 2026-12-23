@@ -17,5 +17,5 @@ window.DINNER_FRIDGE_API_URL = "https://script.google.com/macros/s/AKfycbxcGBpfO
  *   비워 두면 푸시 기능은 꺼지고 앱은 그대로 정상 동작합니다(🔔 버튼은 "푸시 서버 연결 전이에요" 안내만).
  * - DINNER_FRIDGE_VAPID_PUBLIC_KEY : VAPID 공개키(공개해도 안전). 비밀키·ADMIN_TOKEN 은 여기 두지 마세요.
  */
-window.DINNER_FRIDGE_PUSH_URL = "";
+window.DINNER_FRIDGE_PUSH_URL = "https://dinner-fridge-push.freekassl.workers.dev";
 window.DINNER_FRIDGE_VAPID_PUBLIC_KEY = "BDVUlpv28sAZaMYop2JOpMjOawr97Qwg9pJX8uvoF6QKPwQydfnrOCw0WKtp26gUZT7MESRbSbAMCIfObCIWA5s";
