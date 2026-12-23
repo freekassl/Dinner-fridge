@@ -105,6 +105,20 @@ body {
 .sync-pill[data-mode="error"] .dot { background: var(--red); }
 .sync-pill[data-mode="error"] { color: var(--red); }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+.hdr-status { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.refresh-btn {
+  appearance: none; -webkit-appearance: none;
+  flex: 0 0 auto; width: 32px; height: 32px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--card); color: var(--quiet);
+  border: 1px solid var(--line); border-radius: 999px;
+  font-family: inherit; font-size: 16px; line-height: 1;
+  cursor: pointer; transition: transform .12s ease, background .15s ease;
+}
+.refresh-btn:active { transform: scale(.92); background: var(--fill); }
+.refresh-btn .ico { display: inline-block; }
+.refresh-btn.spin .ico { animation: refresh-spin .42s ease-in-out; }
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
 .hdr-sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .date-pill {
   font-size: 12px; font-weight: 600; color: var(--quiet);
@@ -351,9 +365,12 @@ body {
   <header class="hdr">
     <div class="hdr-top">
       <h1>저녁 식단 &amp; 냉장고</h1>
-      <span class="sync-pill" id="syncPill" data-mode="local" title="동기화 상태">
-        <i class="dot"></i><span id="syncText">로컬 모드 · 시트 연동 전</span>
-      </span>
+      <div class="hdr-status">
+        <span class="sync-pill" id="syncPill" data-mode="local" title="동기화 상태">
+          <i class="dot"></i><span id="syncText">로컬 모드 · 시트 연동 전</span>
+        </span>
+        <button type="button" class="refresh-btn" id="refreshBtn" title="새로고침" aria-label="새로고침"><span class="ico" aria-hidden="true">↻</span></button>
+      </div>
     </div>
     <div class="hdr-sub">
       <span class="date-pill" id="datePill"></span>
@@ -1229,6 +1246,15 @@ body {
     S.selectedId = MENU_SETS[next][0].id;
     commit({ menu_set_idx_v1: String(S.setIdx), selected_menu_id_v1: S.selectedId });
     showToast('메뉴 세트 ' + (next + 1) + ' / ' + MENU_SETS.length);
+  });
+
+  document.getElementById('refreshBtn').addEventListener('click', function () {
+    var btn = this;
+    if (btn.classList.contains('spin')) return;
+    btn.classList.add('spin');
+    setTimeout(function () {
+      location.replace(location.pathname + '?r=' + Date.now());
+    }, 420);
   });
 
   document.getElementById('addFridgeBtn').addEventListener('click', function () { openSheet(null); });
