@@ -301,6 +301,14 @@ body {
 }
 .confirm-btn:active { transform: scale(.985); }
 .confirm-btn.done { background: var(--green-bg); color: var(--green); }
+.unconfirm-btn {
+  appearance: none; -webkit-appearance: none; width: 100%; min-height: 44px;
+  border-radius: 14px; background: var(--card); color: var(--red);
+  border: 1px solid var(--red);
+  font-family: inherit; font-size: 13.5px; font-weight: 800; letter-spacing: -0.01em;
+  cursor: pointer; transition: transform .12s ease, background .15s ease, opacity .15s ease;
+}
+.unconfirm-btn:active { transform: scale(.985); background: var(--red-bg); }
 .history-line { font-size: 11px; color: var(--faint); text-align: center; line-height: 1.4; }
 .foot-note { margin: 2px 4px 0; font-size: 11px; color: var(--faint); line-height: 1.5; text-align: center; }
 
@@ -700,13 +708,16 @@ body {
         if (o && typeof o === 'object' && !Array.isArray(o)) S.checks = o;
       } catch (e) {}
     }
-    if (typeof src.confirmed_v1 === 'string' && src.confirmed_v1) {
-      try {
-        var c = JSON.parse(src.confirmed_v1);
-        if (c && typeof c === 'object') S.confirmed = c;
-      } catch (e) {}
-    } else if (src.confirmed_v1 === '') {
-      S.confirmed = null;
+    if (typeof src.confirmed_v1 === 'string') {
+      if (src.confirmed_v1) {
+        try {
+          var c = JSON.parse(src.confirmed_v1);
+          S.confirmed = (c && typeof c === 'object') ? c : null;
+        } catch (e) { S.confirmed = null; }
+      } else {
+        /* 서버에서 확정 취소됨(빈 문자열) → 로컬 확정도 정확히 비워 예전 값으로 돌아가지 않게 */
+        S.confirmed = null;
+      }
     }
     if (typeof src.date_label_v1 === 'string') S.dateLabel = src.date_label_v1;
     if (typeof src.evening_note_v1 === 'string') S.eveningNote = src.evening_note_v1;
@@ -987,6 +998,14 @@ body {
     btn.addEventListener('click', confirmSelected);
     confirmBox.appendChild(btn);
 
+    if (isConfirmed) {
+      var unbtn = el('button', 'unconfirm-btn', '확정 취소');
+      unbtn.type = 'button';
+      unbtn.id = 'unconfirmBtn';
+      unbtn.addEventListener('click', unconfirmSelected);
+      confirmBox.appendChild(unbtn);
+    }
+
     var latest = history[0] || null;
     if (!latest && S.confirmed) {
       latest = { timestamp: S.confirmed.at, menu_title: S.confirmed.menu_title, by: S.confirmed.by };
@@ -1134,9 +1153,19 @@ body {
     });
   }
 
+  function unconfirmSelected() {
+    if (!S.confirmed) return;
+    pendingConfirm = null;          /* 대기 중인 확정 재시도가 취소를 되돌리지 않게 */
+    S.confirmed = null;
+    showToast('확정을 취소했어요');
+    if (API) setSync('syncing');
+    commit({ confirmed_v1: '' });    /* 로컬 저장 + render + set_state 패치로 두 번째 폰에도 동기화 */
+  }
+
   function confirmSelected() {
     var m = currentMenu();
     var at = new Date().toISOString();
+    if (dirty.confirmed_v1 !== undefined) delete dirty.confirmed_v1;   /* 대기 중인 취소 패치가 새 확정을 덮지 않게 */
     var rec = { menu_id: m.id, menu_title: m.title, by: who, at: at, note: '' };
     S.confirmed = rec;
     history = [{ timestamp: at, menu_id: m.id, menu_title: m.title, by: who, note: '' }]
