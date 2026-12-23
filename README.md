@@ -43,6 +43,7 @@
 | `evening_note_v1` | (선택) 머리말 설명, 예 `퇴근 후 일정 없음` |
 | `menu_sets_v1` | (선택) 동적 메뉴 세트 JSON 문자열 `[[menuItem, ...], ...]` — 없거나 깨지면 기본 4세트로 폴백. 스키마는 `dynamic-menu-schema.md` |
 | `menu_meta_v1` | (선택) 메뉴 위 배지 JSON 문자열 `{"date":"2026-12-24","mode":"자녀해결","reason":"송년회 예서네 (19:00~23:00)"}` |
+| `depleted_items_v1` | (선택) 떨어진 것 보충 JSON 배열 `[{k,n,q,price?,tag?,url?}]` — 값이 있고 `menu_meta_v1.mode`가 `자녀해결`이면 고른 메뉴와 무관하게 '떨어진 것 보충' 섹션 표시(체크는 `shop_checks_v1` 공유). 없거나 비면 숨김 |
 | `updated_at` | 마지막 변경 시각 |
 
 ## 파일
