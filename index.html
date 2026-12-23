@@ -176,6 +176,21 @@ body {
   transition: transform .12s ease;
 }
 .more-btn:active { transform: scale(.98); }
+/* ---------- dynamic menu meta badge (from sheet menu_meta_v1) ---------- */
+.menu-meta-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px 6px;
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: 14px; padding: 7px 9px;
+  box-shadow: var(--shadow); min-width: 0;
+}
+.menu-meta-bar[hidden] { display: none; }
+.meta-chip {
+  font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+  white-space: nowrap; line-height: 1.4; letter-spacing: -0.01em;
+}
+.meta-chip.date { background: var(--accent-bg); color: var(--accent); }
+.meta-chip.mode { background: var(--green-bg); color: var(--green); }
+.meta-reason { font-size: 11.5px; color: var(--quiet); line-height: 1.35; min-width: 0; flex: 1 1 auto; }
 
 /* ---------- right fridge rail ---------- */
 .fridge-col {
@@ -391,6 +406,7 @@ body {
 
   <div class="main-grid">
     <div class="menus-col">
+      <div class="menu-meta-bar" id="menuMeta" hidden></div>
       <div id="menuList" style="display:flex;flex-direction:column;gap:10px;"></div>
       <button type="button" class="more-btn" id="moreBtn">🔄 다른 메뉴 더 보여줘</button>
     </div>
@@ -607,6 +623,99 @@ body {
     parcel: '일반택배 참고'
   };
 
+  /* ---------- dynamic menu sets / meta (from sheet menu_sets_v1, menu_meta_v1) ---------- */
+
+  function safeHttpsUrl(u) {
+    if (typeof u !== 'string') return '';
+    var s = u.trim();
+    return /^https:\/\//i.test(s) ? s : '';
+  }
+
+  function normalizeBuyItem(b) {
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+    var n = String(b.n == null ? '' : b.n).trim();
+    if (!n) return null;
+    var out = {
+      k: String(b.k == null ? '' : b.k).trim() || ('b_' + n.slice(0, 12)),
+      n: n,
+      q: String(b.q == null ? '' : b.q)
+    };
+    if (b.price != null && String(b.price).trim()) out.price = String(b.price).trim();
+    if (b.tag && Object.prototype.hasOwnProperty.call(TAG_LABEL, b.tag)) out.tag = b.tag;
+    var url = safeHttpsUrl(b.url);
+    if (url) out.url = url;
+    return out;
+  }
+
+  function normalizeMenuItem(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    var id = String(x.id == null ? '' : x.id).trim();
+    var title = String(x.title == null ? '' : x.title).trim();
+    if (!id || !title) return null;
+    var uses = {};
+    if (x.uses && typeof x.uses === 'object' && !Array.isArray(x.uses)) {
+      Object.keys(x.uses).forEach(function (k) {
+        var v = x.uses[k];
+        if (v != null && String(v).trim()) uses[String(k)] = String(v);
+      });
+    }
+    var buy = [];
+    if (Array.isArray(x.buy)) {
+      x.buy.forEach(function (b) { var nb = normalizeBuyItem(b); if (nb) buy.push(nb); });
+    }
+    return {
+      id: id,
+      zero: !!x.zero,
+      time: String(x.time == null ? '' : x.time),
+      title: title,
+      sub: String(x.sub == null ? '' : x.sub),
+      uses: uses,
+      buy: buy,
+      leftover: String(x.leftover == null ? '' : x.leftover)
+    };
+  }
+
+  /* returns normalized 2D array, or null when missing/invalid → fallback to hardcoded MENU_SETS */
+  function parseMenuSets(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    var arr;
+    try { arr = JSON.parse(raw); } catch (e) { return null; }
+    if (!Array.isArray(arr) || !arr.length) return null;
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      var set = arr[i];
+      if (!Array.isArray(set) || !set.length) return null;
+      var norm = [];
+      for (var j = 0; j < set.length; j++) {
+        var m = normalizeMenuItem(set[j]);
+        if (!m) return null;
+        norm.push(m);
+      }
+      out.push(norm);
+    }
+    return out;
+  }
+
+  function parseMenuMeta(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    var o;
+    try { o = JSON.parse(raw); } catch (e) { return null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    var date = String(o.date == null ? '' : o.date).trim();
+    var mode = String(o.mode == null ? '' : o.mode).trim();
+    var reason = String(o.reason == null ? '' : o.reason).trim();
+    if (!date && !mode && !reason) return null;
+    return { date: date, mode: mode, reason: reason };
+  }
+
+  function formatMetaDate(d) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+    if (!m) return d;
+    var dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    var wd = ['일', '월', '화', '수', '목', '금', '토'][dt.getUTCDay()];
+    return m[2] + '/' + m[3] + '(' + wd + ')';
+  }
+
   /* ---------- state ---------- */
 
   var API = '';
@@ -625,7 +734,9 @@ body {
     confirmed: null,
     updatedAt: '',
     dateLabel: '',
-    eveningNote: ''
+    eveningNote: '',
+    menuSets: null,
+    menuMeta: null
   };
   var who = '재일';
   var history = [];
@@ -659,8 +770,11 @@ body {
           var fr = d.fridge.map(normalizeItem).filter(Boolean);
           S.fridge = fr;
         }
+        if (d && d.menuSets) S.menuSets = parseMenuSets(JSON.stringify(d.menuSets));
+        if (d && d.menuMeta) S.menuMeta = parseMenuMeta(JSON.stringify(d.menuMeta));
         if (d && typeof d.setIdx === 'number' && isFinite(d.setIdx)) {
-          S.setIdx = ((d.setIdx % MENU_SETS.length) + MENU_SETS.length) % MENU_SETS.length;
+          var len = activeSets().length;
+          S.setIdx = ((d.setIdx % len) + len) % len;
         }
         if (d && typeof d.selectedId === 'string') S.selectedId = d.selectedId;
         if (d && d.checks && typeof d.checks === 'object') S.checks = d.checks;
@@ -681,7 +795,8 @@ body {
         fridge: S.fridge, setIdx: S.setIdx, selectedId: S.selectedId,
         checks: S.checks, confirmed: S.confirmed, updatedAt: S.updatedAt,
         history: history.slice(0, 10),
-        dateLabel: S.dateLabel, eveningNote: S.eveningNote
+        dateLabel: S.dateLabel, eveningNote: S.eveningNote,
+        menuSets: S.menuSets, menuMeta: S.menuMeta
       }));
     } catch (e) { /* ignore */ }
   }
@@ -693,6 +808,10 @@ body {
     Object.keys(raw).forEach(function (k) { src[k] = raw[k]; });
     Object.keys(dirty).forEach(function (k) { src[k] = dirty[k]; });
 
+    /* dynamic menus first — setIdx and selectedId below depend on them */
+    S.menuSets = parseMenuSets(src.menu_sets_v1);
+    S.menuMeta = parseMenuMeta(src.menu_meta_v1);
+
     if (typeof src.fridge_items_v1 === 'string' && src.fridge_items_v1) {
       try {
         var a = JSON.parse(src.fridge_items_v1);
@@ -701,11 +820,19 @@ body {
     }
     if (src.menu_set_idx_v1 !== undefined && src.menu_set_idx_v1 !== '') {
       var n = parseInt(src.menu_set_idx_v1, 10);
-      if (isFinite(n)) S.setIdx = ((n % MENU_SETS.length) + MENU_SETS.length) % MENU_SETS.length;
+      var setsLen = activeSets().length;
+      if (isFinite(n)) S.setIdx = ((n % setsLen) + setsLen) % setsLen;
+    } else {
+      S.setIdx = 0;
     }
     if (typeof src.selected_menu_id_v1 === 'string' && src.selected_menu_id_v1) {
       S.selectedId = src.selected_menu_id_v1;
     }
+    /* menu sets may have been replaced — keep the selection inside the current set */
+    var curSet = currentSet();
+    var hasSel = false;
+    for (var si = 0; si < curSet.length; si++) if (curSet[si].id === S.selectedId) hasSel = true;
+    if (!hasSel) S.selectedId = curSet[0].id;
     if (typeof src.shop_checks_v1 === 'string' && src.shop_checks_v1) {
       try {
         var o = JSON.parse(src.shop_checks_v1);
@@ -737,7 +864,8 @@ body {
     return n;
   }
 
-  function currentSet() { return MENU_SETS[S.setIdx] || MENU_SETS[0]; }
+  function activeSets() { return (S.menuSets && S.menuSets.length) ? S.menuSets : MENU_SETS; }
+  function currentSet() { var sets = activeSets(); return sets[S.setIdx] || sets[0]; }
   function currentMenu() {
     var set = currentSet();
     var m = null;
@@ -788,9 +916,22 @@ body {
 
   function render() {
     renderDatePill();
+    renderMenuMeta();
     renderMenus();
     renderFridge();
     renderDetail();
+  }
+
+  function renderMenuMeta() {
+    var bar = document.getElementById('menuMeta');
+    if (!bar) return;
+    while (bar.firstChild) bar.removeChild(bar.firstChild);
+    var meta = S.menuMeta;
+    if (!meta) { bar.hidden = true; return; }
+    if (meta.date) bar.appendChild(el('span', 'meta-chip date', formatMetaDate(meta.date)));
+    if (meta.mode) bar.appendChild(el('span', 'meta-chip mode', meta.mode));
+    if (meta.reason) bar.appendChild(el('span', 'meta-reason', meta.reason));
+    bar.hidden = false;
   }
 
   function renderDatePill() {
@@ -1426,11 +1567,12 @@ body {
   /* ---------- events ---------- */
 
   document.getElementById('moreBtn').addEventListener('click', function () {
-    var next = (S.setIdx + 1) % MENU_SETS.length;
+    var sets = activeSets();
+    var next = (S.setIdx + 1) % sets.length;
     S.setIdx = next;
-    S.selectedId = MENU_SETS[next][0].id;
+    S.selectedId = sets[next][0].id;
     commit({ menu_set_idx_v1: String(S.setIdx), selected_menu_id_v1: S.selectedId });
-    showToast('메뉴 세트 ' + (next + 1) + ' / ' + MENU_SETS.length);
+    showToast('메뉴 세트 ' + (next + 1) + ' / ' + sets.length);
   });
 
   document.getElementById('refreshBtn').addEventListener('click', function () {

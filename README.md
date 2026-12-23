@@ -41,6 +41,8 @@
 | `confirmed_v1` | 마지막 확정 기록 JSON |
 | `date_label_v1` | (선택) 머리말 날짜, 예 `12/24(목)` — 없으면 내일 날짜 자동 |
 | `evening_note_v1` | (선택) 머리말 설명, 예 `퇴근 후 일정 없음` |
+| `menu_sets_v1` | (선택) 동적 메뉴 세트 JSON 문자열 `[[menuItem, ...], ...]` — 없거나 깨지면 기본 4세트로 폴백. 스키마는 `dynamic-menu-schema.md` |
+| `menu_meta_v1` | (선택) 메뉴 위 배지 JSON 문자열 `{"date":"2026-12-24","mode":"자녀해결","reason":"송년회 예서네 (19:00~23:00)"}` |
 | `updated_at` | 마지막 변경 시각 |
 
 ## 파일
