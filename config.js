@@ -8,4 +8,4 @@
  *
  * 비워 두면( "") 이 기기에만 저장하는 "로컬 모드"로 동작합니다.
  */
-window.DINNER_FRIDGE_API_URL = "";
+window.DINNER_FRIDGE_API_URL = "https://script.google.com/macros/s/AKfycbxcGBpfOojEtkjMvuNjX03G68fQo7ryzgchXVWolvcInb_7dLtgtwutEbwbqsL2yQuN/exec";
