@@ -1,0 +1,1266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>저녁 식단 &amp; 냉장고</title>
+<meta name="description" content="가족이 함께 고르는 저녁 메뉴와 냉장고 재료 — 저녁 식단 &amp; 냉장고">
+<meta name="theme-color" content="#F2F5F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1014" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="저녁냉장고">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root {
+  --ground: #F2F5F9;
+  --ground2: #E7EEF7;
+  --card: #FFFFFF;
+  --fill: #F0F4F8;
+  --fill2: #E5ECF5;
+  --text: #10131A;
+  --quiet: #5F6875;
+  --faint: #959EAB;
+  --line: #E2E9F1;
+  --key: #10131A;
+  --on-key: #FFFFFF;
+  --accent: #2F6FDE;
+  --accent-bg: #E7EFFD;
+  --green: #117A47;
+  --green-bg: #E4F4EB;
+  --amber: #955700;
+  --amber-bg: #FCF1DD;
+  --red: #C62828;
+  --red-bg: #FBEAE9;
+  --radius-lg: 20px;
+  --radius-md: 12px;
+  --shadow: 0 1px 2px rgb(16 24 40 / .04), 0 6px 18px rgb(16 24 40 / .05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0E1014;
+    --ground2: #151923;
+    --card: #1A1E26;
+    --fill: rgb(255 255 255 / .07);
+    --fill2: rgb(255 255 255 / .12);
+    --text: #F3F5F8;
+    --quiet: #A9B2C0;
+    --faint: #737C8B;
+    --line: rgb(255 255 255 / .09);
+    --key: #F3F5F8;
+    --on-key: #10131A;
+    --accent: #82AEFF;
+    --accent-bg: rgb(47 111 222 / .24);
+    --green: #6CD69D;
+    --green-bg: rgb(17 122 71 / .26);
+    --amber: #F3BE62;
+    --amber-bg: rgb(149 87 0 / .26);
+    --red: #F58B84;
+    --red-bg: rgb(198 40 40 / .22);
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+html { background: var(--ground); }
+body {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--ground2) 0, var(--ground) 260px);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+  padding: calc(12px + env(safe-area-inset-top)) 14px calc(26px + env(safe-area-inset-bottom));
+}
+.wrap {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---------- header ---------- */
+.hdr { display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 0; }
+.hdr-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hdr h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.2; white-space: nowrap; }
+.sync-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 700; color: var(--quiet);
+  background: var(--card); border: 1px solid var(--line);
+  padding: 5px 9px; border-radius: 999px; white-space: nowrap;
+}
+.sync-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); flex: 0 0 6px; }
+.sync-pill[data-mode="ok"] .dot { background: var(--green); box-shadow: 0 0 0 3px rgb(17 122 71 / .16); }
+.sync-pill[data-mode="ok"] { color: var(--green); }
+.sync-pill[data-mode="syncing"] .dot { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+.sync-pill[data-mode="error"] .dot { background: var(--red); }
+.sync-pill[data-mode="error"] { color: var(--red); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+.hdr-sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.date-pill {
+  font-size: 12px; font-weight: 600; color: var(--quiet);
+  background: var(--card); border: 1px solid var(--line);
+  padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+}
+
+/* ---------- main 2-column grid ---------- */
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px;
+  gap: 10px;
+  align-items: stretch;
+}
+@media (min-width: 560px) {
+  .main-grid { grid-template-columns: minmax(0, 1fr) 156px; gap: 14px; }
+}
+.menus-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.menu-card {
+  appearance: none; -webkit-appearance: none;
+  border: 1px solid var(--line); text-align: left; width: 100%;
+  background: var(--card); color: var(--text);
+  border-radius: var(--radius-lg); padding: 12px 13px;
+  display: flex; flex-direction: column; gap: 4px;
+  cursor: pointer; font-family: inherit;
+  transition: transform .12s ease, background .15s ease, color .15s ease;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.menu-card:active { transform: scale(.985); }
+.menu-card.selected { background: var(--key); color: var(--on-key); border-color: var(--key); }
+.menu-kicker { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-height: 16px; }
+.menu-idx { font-size: 10.5px; font-weight: 800; color: var(--faint); letter-spacing: .02em; }
+.menu-card.selected .menu-idx { color: var(--on-key); opacity: .58; }
+.badge { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; line-height: 1.45; white-space: nowrap; letter-spacing: -0.01em; }
+.badge.zero { background: var(--green-bg); color: var(--green); }
+.badge.buy { background: var(--fill2); color: var(--quiet); }
+.badge.picked { background: var(--accent-bg); color: var(--accent); }
+.menu-card.selected .badge.zero,
+.menu-card.selected .badge.buy { background: rgb(255 255 255 / .16); color: var(--on-key); }
+.menu-card.selected .badge.picked { background: rgb(255 255 255 / .16); color: var(--on-key); }
+.menu-title { font-size: 15px; font-weight: 700; line-height: 1.32; letter-spacing: -0.015em; }
+.menu-meta { font-size: 11.5px; color: var(--quiet); line-height: 1.38; }
+.menu-card.selected .menu-meta { color: var(--on-key); opacity: .72; }
+.more-btn {
+  appearance: none; -webkit-appearance: none;
+  border: 0; width: 100%; min-height: 44px;
+  background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 13px; font-weight: 700;
+  border-radius: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  transition: transform .12s ease;
+}
+.more-btn:active { transform: scale(.98); }
+
+/* ---------- right fridge rail ---------- */
+.fridge-col {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius-lg); padding: 11px 9px 8px;
+  display: flex; flex-direction: column; gap: 7px;
+  min-width: 0; box-shadow: var(--shadow);
+}
+.fridge-title {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 10.5px; font-weight: 800; color: var(--quiet);
+  letter-spacing: .03em; padding: 0 2px;
+}
+.fridge-title small { font-size: 9.5px; font-weight: 600; color: var(--faint); letter-spacing: 0; }
+.fridge-list { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+.fridge-empty { font-size: 10.5px; color: var(--faint); line-height: 1.4; padding: 6px 2px; }
+.fridge-item {
+  appearance: none; -webkit-appearance: none; border: 0; font-family: inherit;
+  background: var(--fill); color: var(--text);
+  border-radius: 11px; padding: 6px 7px;
+  text-align: left; width: 100%; min-width: 0;
+  display: flex; flex-direction: column; gap: 0;
+  cursor: pointer; transition: transform .12s ease, background .15s ease;
+}
+.fridge-item:active { transform: scale(.97); }
+.fridge-item.used { background: var(--amber-bg); }
+.fi-name { font-size: 11px; color: var(--quiet); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fi-amt { font-size: 12.5px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fi-amt.used { color: var(--amber); }
+.fi-place { font-size: 9px; color: var(--faint); line-height: 1.25; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fridge-add {
+  appearance: none; -webkit-appearance: none; border: 1px dashed var(--line);
+  background: transparent; color: var(--quiet); font-family: inherit;
+  font-size: 11px; font-weight: 700; min-height: 34px; border-radius: 10px;
+  cursor: pointer; padding: 4px;
+}
+.fridge-add:active { opacity: .6; }
+
+@media (min-width: 560px) {
+  .fi-name { font-size: 12px; }
+  .fi-amt { font-size: 14px; }
+  .fi-place { font-size: 10px; }
+  .fridge-item { padding: 8px 9px; }
+}
+
+/* ---------- detail card ---------- */
+.detail-card {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius-lg); padding: 15px 15px 14px;
+  display: flex; flex-direction: column; gap: 11px;
+  box-shadow: var(--shadow); min-width: 0;
+}
+.detail-hdr { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.detail-hdr h2 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.3; letter-spacing: -0.025em; }
+.detail-sub { font-size: 12px; color: var(--quiet); margin-top: 3px; line-height: 1.4; }
+.confirmed-badge {
+  flex: 0 0 auto; font-size: 11px; font-weight: 800; color: var(--green);
+  background: var(--green-bg); padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+  animation: pop .28s ease-out;
+}
+@keyframes pop { 0% { transform: scale(.85); opacity: .4; } 100% { transform: scale(1); opacity: 1; } }
+.zero-note {
+  background: var(--green-bg); color: var(--green);
+  border-radius: 13px; padding: 11px 13px;
+  font-size: 13px; font-weight: 700; line-height: 1.42;
+}
+.shop-note { font-size: 12px; color: var(--quiet); line-height: 1.45; }
+.shop-note b { color: var(--text); font-weight: 700; }
+.shop-list { display: flex; flex-direction: column; margin: -4px 0 -2px; }
+.shop-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 2px; border-top: 1px solid var(--line); cursor: pointer;
+}
+.shop-row:first-child { border-top: 0; }
+.cb {
+  appearance: none; -webkit-appearance: none;
+  width: 22px; height: 22px; flex: 0 0 22px; margin: 1px 0 0; padding: 0;
+  border-radius: 7px; border: 1.5px solid var(--faint); background: transparent;
+  position: relative; cursor: pointer;
+}
+.cb[aria-checked="true"] { background: var(--key); border-color: var(--key); }
+.cb[aria-checked="true"]::after {
+  content: ""; position: absolute; left: 7px; top: 3px; width: 5px; height: 10px;
+  border: solid var(--on-key); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.shop-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.item-name { font-size: 13.5px; font-weight: 700; line-height: 1.35; }
+.shop-row.checked .item-name { text-decoration: line-through; color: var(--faint); }
+.shop-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11px; color: var(--quiet); line-height: 1.3; }
+.tag { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
+.tag.fresh { background: var(--green-bg); color: var(--green); }
+.tag.check { background: var(--amber-bg); color: var(--amber); }
+.tag.parcel { background: var(--fill2); color: var(--quiet); }
+.shop-link {
+  flex: 0 0 auto; align-self: center;
+  font-size: 11px; font-weight: 800; color: var(--accent); background: var(--accent-bg);
+  text-decoration: none; padding: 7px 9px; border-radius: 9px; white-space: nowrap;
+}
+.shop-link:active { opacity: .7; }
+.shop-legend { font-size: 10.5px; color: var(--faint); line-height: 1.55; }
+.uses-box { background: var(--fill); border-radius: 13px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.uses-title { font-size: 11px; font-weight: 800; color: var(--quiet); letter-spacing: .02em; }
+.use-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; line-height: 1.4; }
+.use-name { font-weight: 700; color: var(--text); white-space: nowrap; }
+.use-amt { color: var(--quiet); text-align: right; }
+.use-amt strong { color: var(--text); font-weight: 800; }
+.use-row.missing .use-amt { color: var(--amber); font-weight: 700; }
+.after-box { background: var(--fill); border-radius: 13px; padding: 10px 12px; font-size: 12px; color: var(--quiet); line-height: 1.5; }
+.after-box strong { color: var(--text); font-weight: 800; }
+
+/* confirm area */
+.confirm-box { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.who-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--quiet); }
+.who-label { font-weight: 700; }
+.who-chip {
+  appearance: none; -webkit-appearance: none; border: 1px solid var(--line); background: transparent;
+  color: var(--quiet); font-family: inherit; font-size: 11.5px; font-weight: 700;
+  padding: 5px 12px; border-radius: 999px; cursor: pointer;
+}
+.who-chip.on { background: var(--key); color: var(--on-key); border-color: var(--key); }
+.confirm-btn {
+  appearance: none; -webkit-appearance: none; border: 0; width: 100%; min-height: 48px;
+  border-radius: 14px; background: var(--key); color: var(--on-key);
+  font-family: inherit; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em;
+  cursor: pointer; transition: transform .12s ease, opacity .15s ease;
+}
+.confirm-btn:active { transform: scale(.985); }
+.confirm-btn.done { background: var(--green-bg); color: var(--green); }
+.history-line { font-size: 11px; color: var(--faint); text-align: center; line-height: 1.4; }
+.foot-note { margin: 2px 4px 0; font-size: 11px; color: var(--faint); line-height: 1.5; text-align: center; }
+
+/* ---------- bottom sheet editor ---------- */
+.sheet-bg {
+  position: fixed; inset: 0; background: rgb(8 12 20 / .44);
+  display: none; align-items: flex-end; justify-content: center;
+  z-index: 30; padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
+}
+.sheet-bg.open { display: flex; }
+.sheet {
+  width: 100%; max-width: 460px; background: var(--card);
+  border-radius: 24px; padding: 16px 15px 15px;
+  display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 -8px 40px rgb(0 0 0 / .28);
+  animation: sheetUp .18s ease-out;
+}
+@keyframes sheetUp { from { transform: translateY(14px); opacity: .5; } to { transform: none; opacity: 1; } }
+.sheet h3 { margin: 0 2px 2px; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+.sheet input[type="text"] {
+  appearance: none; -webkit-appearance: none; width: 100%; min-height: 48px;
+  border: 1px solid transparent; border-radius: 13px; background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 16px; padding: 0 13px; outline: none;
+}
+.sheet input[type="text"]:focus { border-color: var(--key); }
+.sheet-row-2 { display: flex; gap: 8px; }
+.sheet-row-2 input { flex: 1; min-width: 0; }
+.place-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.place-chip {
+  appearance: none; -webkit-appearance: none; border: 1px solid var(--line); background: transparent;
+  color: var(--quiet); font-family: inherit; font-size: 12.5px; font-weight: 700;
+  padding: 8px 12px; border-radius: 999px; cursor: pointer;
+}
+.place-chip.on { background: var(--key); color: var(--on-key); border-color: var(--key); }
+.sheet-actions { display: flex; gap: 8px; margin-top: 2px; }
+.sheet-btn {
+  appearance: none; -webkit-appearance: none; border: 0; flex: 1; min-height: 48px;
+  border-radius: 13px; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.sheet-btn.primary { background: var(--key); color: var(--on-key); }
+.sheet-btn.ghost { background: var(--fill); color: var(--text); }
+.sheet-btn.danger { background: var(--fill); color: var(--red); flex: 0 0 auto; padding: 0 15px; }
+
+/* toast */
+.toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 8px); background: var(--key); color: var(--on-key);
+  font-size: 12.5px; font-weight: 700; padding: 10px 16px; border-radius: 999px;
+  opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+  z-index: 50; white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / .22);
+  max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hdr">
+    <div class="hdr-top">
+      <h1>저녁 식단 &amp; 냉장고</h1>
+      <span class="sync-pill" id="syncPill" data-mode="local" title="동기화 상태">
+        <i class="dot"></i><span id="syncText">로컬 모드 · 시트 연동 전</span>
+      </span>
+    </div>
+    <div class="hdr-sub">
+      <span class="date-pill" id="datePill"></span>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <div class="menus-col">
+      <div id="menuList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <button type="button" class="more-btn" id="moreBtn">🔄 다른 메뉴 더 보여줘</button>
+    </div>
+
+    <aside class="fridge-col" aria-label="우리 집 냉장고">
+      <div class="fridge-title">
+        <span>냉장고</span>
+        <small>수정</small>
+      </div>
+      <div class="fridge-list" id="fridgeList"></div>
+      <button type="button" class="fridge-add" id="addFridgeBtn">+ 재료 추가</button>
+    </aside>
+  </div>
+
+  <section class="detail-card" id="detailCard" aria-live="polite"></section>
+
+  <p class="foot-note" id="footNote">오른쪽 냉장고 칸의 재료를 누르면 수정·삭제할 수 있어요.</p>
+</div>
+
+<div class="sheet-bg" id="sheetBg" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet">
+    <h3 id="sheetTitle">재료 수정</h3>
+    <div class="sheet-row-2">
+      <input type="text" id="editEmoji" placeholder="그림 (예: 🧅)" maxlength="4" style="flex:0 0 96px;" autocomplete="off" enterkeyhint="next">
+      <input type="text" id="editName" placeholder="재료 이름 (예: 양파)" maxlength="24" autocomplete="off" enterkeyhint="next">
+    </div>
+    <input type="text" id="editAmt" placeholder="양/개수 (예: 3개, 500g)" maxlength="20" autocomplete="off" enterkeyhint="done">
+    <div class="place-row" id="placeRow" aria-label="보관 위치"></div>
+    <div class="sheet-actions">
+      <button type="button" class="sheet-btn danger" id="sheetDelete" style="display:none;">삭제</button>
+      <button type="button" class="sheet-btn ghost" id="sheetCancel">취소</button>
+      <button type="button" class="sheet-btn primary" id="sheetSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- constant data ---------- */
+
+  var DEFAULT_FRIDGE = [
+    { id: 'pork_belly', emoji: '🥩', name: '삼겹살', amt: '1.5kg', place: '냉동실' },
+    { id: 'pork_neck',  emoji: '🍖', name: '목살',   amt: '2kg',   place: '냉동실' },
+    { id: 'kimchi',     emoji: '🥬', name: '김치',   amt: '30포기', place: '김치냉장고' },
+    { id: 'egg',        emoji: '🥚', name: '계란',   amt: '10알',  place: '냉장실' }
+  ];
+
+  var PLACES = ['냉동실', '냉장실', '김치냉장고', '기타'];
+
+  var MENU_SETS = [
+    /* Set 1 */
+    [
+      {
+        id: 's1_m1', zero: true, time: '약 15분',
+        title: '삼겹살·목살 김치볶음밥 + 계란후라이',
+        sub: '냉동 고기 · 김냉 김치 · 계란 활용',
+        uses: { pork_belly: '약 200g', pork_neck: '약 100g', kimchi: '약 1/4포기', egg: '4알' },
+        buy: [],
+        leftover: '추가 구매 없음 · 냉장고 재료만 소진해요'
+      },
+      {
+        id: 's1_m2', zero: false, time: '약 20분',
+        title: '차돌박이 된장찌개',
+        sub: '따끈한 국물 집밥 · 부재료 구매',
+        uses: {},
+        buy: [
+          { k: 'chadol', n: '횡성한우 1+등급 차돌박이 250g', q: '250g', price: '27,900원', tag: 'check', url: 'https://www.coupang.com/vp/products/5140286748' },
+          { k: 'tofu', n: '딜리조이 국산콩 두부 300g 2개입', q: '1모 사용', price: '3,480원', tag: 'fresh', url: 'https://www.coupang.com/vp/products/6595617179' },
+          { k: 'oyster', n: '국내산 친환경 느타리버섯 500g', q: '1봉', price: '2,980원', tag: 'check', url: 'https://www.coupang.com/vp/products/2234215098' },
+          { k: 'enoki', n: '친환경 국내산 반반 팽이버섯 300g', q: '1봉', price: '1,280원', tag: 'fresh', url: 'https://www.coupang.com/vp/products/9519980059' },
+          { k: 'zucchini', n: '[프레베] 애호박 1개', q: '1개', price: '일반택배 · 배송비 3,000원', tag: 'parcel', url: 'https://www.coupang.com/vp/products/6113288934' },
+          { k: 'greenonion', n: '국산 깐대파 500g', q: '1단', price: '일반택배 · 배송비 3,500원', tag: 'parcel', url: 'https://www.coupang.com/vp/products/8808553717' }
+        ],
+        leftover: '두부·애호박 일부, 대파 대부분, 버섯 절반 남음 예상'
+      },
+      {
+        id: 's1_m3', zero: false, time: '약 20분',
+        title: '베이컨 양송이 크림 파스타',
+        sub: '크리스마스 이브 한 그릇',
+        uses: {},
+        buy: [
+          { k: 'bacon', n: '베이컨', q: '200g' },
+          { k: 'mushroom', n: '양송이버섯', q: '1팩' },
+          { k: 'pasta', n: '스파게티 면', q: '1봉' },
+          { k: 'cream', n: '시판 크림 파스타소스', q: '1병' },
+          { k: 'broccoli', n: '브로콜리', q: '1송이' }
+        ],
+        leftover: '스파게티 면 절반·크림소스 일부 남음 예상'
+      }
+    ],
+    /* Set 2 */
+    [
+      {
+        id: 's2_m1', zero: true, time: '약 25분',
+        title: '돼지고기 김치찌개 + 계란말이',
+        sub: '냉동 목살 · 김냉 김치 · 계란 활용',
+        uses: { pork_neck: '약 350g', kimchi: '약 1/2포기', egg: '4알' },
+        buy: [],
+        leftover: '추가 구매 없음 · 냉장고 재료만 소진해요'
+      },
+      {
+        id: 's2_m2', zero: false, time: '약 15~20분',
+        title: '모둠어묵 우동 전골',
+        sub: '따뜻한 한 냄비 · 부재료 구매',
+        uses: {},
+        buy: [
+          { k: 'fishcake', n: '모둠어묵', q: '1봉' },
+          { k: 'udon', n: '생우동 사리', q: '4인분' },
+          { k: 'bokchoy', n: '청경채 (또는 알배추)', q: '1봉' },
+          { k: 'greenonion2', n: '대파', q: '1단' }
+        ],
+        leftover: '대파·청경채 일부 남음 예상'
+      },
+      {
+        id: 's2_m3', zero: false, time: '약 20분',
+        title: '새우 감바스 + 바게트',
+        sub: '프라이팬 하나로 간단하게',
+        uses: {},
+        buy: [
+          { k: 'shrimp', n: '냉동 칵테일새우', q: '1봉(300g)' },
+          { k: 'garlic', n: '깐마늘', q: '1봉' },
+          { k: 'tomato', n: '방울토마토', q: '1팩' },
+          { k: 'mushroom2', n: '양송이버섯', q: '1팩' },
+          { k: 'baguette', n: '바게트', q: '1개' }
+        ],
+        leftover: '깐마늘·방울토마토 일부 남음 예상'
+      }
+    ],
+    /* Set 3 */
+    [
+      {
+        id: 's3_m1', zero: true, time: '약 20분',
+        title: '삼겹살 구이 + 김치 + 계란찜',
+        sub: '냉동 삼겹살 · 김냉 김치 · 계란 활용',
+        uses: { pork_belly: '약 600g', kimchi: '약 1/3포기', egg: '4알' },
+        buy: [],
+        leftover: '추가 구매 없음 · 냉장고 재료만 소진해요'
+      },
+      {
+        id: 's3_m2', zero: false, time: '약 15분',
+        title: '스팸·참치 마요 덮밥',
+        sub: '아이들도 좋아하는 한 그릇',
+        uses: { egg: '2알' },
+        buy: [
+          { k: 'spam', n: '스팸 (200g)', q: '1캔' },
+          { k: 'tuna', n: '참치캔 (살코기)', q: '1개' },
+          { k: 'mayo', n: '마요네즈', q: '1병' },
+          { k: 'gim', n: '김가루·깨', q: '1세트' }
+        ],
+        leftover: '스팸·마요네즈 여분 남음 예상'
+      },
+      {
+        id: 's3_m3', zero: false, time: '약 20분',
+        title: '소고기 떡국',
+        sub: '국물 따뜻한 겨울 집밥',
+        uses: { egg: '2알' },
+        buy: [
+          { k: 'beef', n: '소고기 국거리·장조림용', q: '200g' },
+          { k: 'ricecake', n: '떡국떡', q: '1봉' },
+          { k: 'broth', n: '육수용 멸치·다시마 (또는 사골 국물)', q: '1세트' },
+          { k: 'greenonion3', n: '대파', q: '1대' }
+        ],
+        leftover: '떡국떡 절반·대파 일부 남음 예상'
+      }
+    ],
+    /* Set 4 */
+    [
+      {
+        id: 's4_m1', zero: true, time: '약 15분',
+        title: '목살 구이 + 김치 + 계란후라이',
+        sub: '냉동 목살 · 김냉 김치 · 계란 활용',
+        uses: { pork_neck: '약 500g', kimchi: '약 1/4포기', egg: '3알' },
+        buy: [],
+        leftover: '추가 구매 없음 · 냉장고 재료만 소진해요'
+      },
+      {
+        id: 's4_m2', zero: false, time: '약 20분',
+        title: '김치 알탕',
+        sub: '김냉 김치 베이스 얼큰 국물',
+        uses: { kimchi: '약 1/2포기' },
+        buy: [
+          { k: 'roe', n: '냉동 알 (명란·대구알)', q: '1봉' },
+          { k: 'tofu2', n: '찌개용 두부', q: '1모' },
+          { k: 'zucchini2', n: '애호박', q: '1개' },
+          { k: 'greenonion4', n: '대파', q: '1단' },
+          { k: 'chili', n: '청양고추', q: '1봉' }
+        ],
+        leftover: '두부·대파·청양고추 일부 남음 예상'
+      },
+      {
+        id: 's4_m3', zero: false, time: '약 15분',
+        title: '연어 스테이크 + 샐러드',
+        sub: '가볍게 단백질 한 접시',
+        uses: {},
+        buy: [
+          { k: 'salmon', n: '생 연어 스테이크', q: '2조각' },
+          { k: 'salad', n: '샐러드 채소', q: '1봉' },
+          { k: 'lemon', n: '레몬', q: '1개' },
+          { k: 'tomato2', n: '방울토마토', q: '1팩' }
+        ],
+        leftover: '샐러드 채소·레몬 일부 남음 예상'
+      }
+    ]
+  ];
+
+  var TAG_LABEL = {
+    fresh: '로켓프레시 ✓',
+    check: '로켓프레시 확인 필요',
+    parcel: '일반택배 참고'
+  };
+
+  /* ---------- state ---------- */
+
+  var API = '';
+  try { API = String((window.DINNER_FRIDGE_API_URL || '')).trim(); } catch (e) { API = ''; }
+
+  var STORAGE_KEY = 'df_state_v1';
+  var WHO_KEY = 'df_who_v1';
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  var S = {
+    fridge: clone(DEFAULT_FRIDGE),
+    setIdx: 0,
+    selectedId: 's1_m1',
+    checks: {},
+    confirmed: null,
+    updatedAt: '',
+    dateLabel: '',
+    eveningNote: ''
+  };
+  var who = '재일';
+  var history = [];
+
+  var dirty = {};        /* sheet-key -> serialized string, waiting to push */
+  var pendingConfirm = null;
+  var lastSeenUpdated = '';
+  var pulledOnce = false;
+  var flushing = false;
+  var flushTimer = null;
+
+  function normalizeItem(x) {
+    if (!x || typeof x !== 'object') return null;
+    var name = String(x.name == null ? '' : x.name).trim();
+    if (!name) return null;
+    return {
+      id: String(x.id || ('u_' + Math.random().toString(36).slice(2, 9))),
+      emoji: String(x.emoji || '📦'),
+      name: name,
+      amt: String(x.amt == null ? '' : x.amt),
+      place: String(x.place || '')
+    };
+  }
+
+  function loadLocal() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && Array.isArray(d.fridge)) {
+          var fr = d.fridge.map(normalizeItem).filter(Boolean);
+          S.fridge = fr;
+        }
+        if (d && typeof d.setIdx === 'number' && isFinite(d.setIdx)) {
+          S.setIdx = ((d.setIdx % MENU_SETS.length) + MENU_SETS.length) % MENU_SETS.length;
+        }
+        if (d && typeof d.selectedId === 'string') S.selectedId = d.selectedId;
+        if (d && d.checks && typeof d.checks === 'object') S.checks = d.checks;
+        if (d && d.confirmed && typeof d.confirmed === 'object') S.confirmed = d.confirmed;
+        if (d && typeof d.updatedAt === 'string') S.updatedAt = d.updatedAt;
+        if (d && Array.isArray(d.history)) history = d.history;
+        if (d && typeof d.dateLabel === 'string') S.dateLabel = d.dateLabel;
+        if (d && typeof d.eveningNote === 'string') S.eveningNote = d.eveningNote;
+      }
+      var w = localStorage.getItem(WHO_KEY);
+      if (w === '재일' || w === '선영') who = w;
+    } catch (e) { /* ignore */ }
+  }
+
+  function saveLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        fridge: S.fridge, setIdx: S.setIdx, selectedId: S.selectedId,
+        checks: S.checks, confirmed: S.confirmed, updatedAt: S.updatedAt,
+        history: history.slice(0, 10),
+        dateLabel: S.dateLabel, eveningNote: S.eveningNote
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  /* merge a sheet state object (keys -> strings) into S. dirty values win. */
+  function adoptServerState(raw) {
+    if (!raw || typeof raw !== 'object') return;
+    var src = {};
+    Object.keys(raw).forEach(function (k) { src[k] = raw[k]; });
+    Object.keys(dirty).forEach(function (k) { src[k] = dirty[k]; });
+
+    if (typeof src.fridge_items_v1 === 'string' && src.fridge_items_v1) {
+      try {
+        var a = JSON.parse(src.fridge_items_v1);
+        if (Array.isArray(a)) S.fridge = a.map(normalizeItem).filter(Boolean);
+      } catch (e) {}
+    }
+    if (src.menu_set_idx_v1 !== undefined && src.menu_set_idx_v1 !== '') {
+      var n = parseInt(src.menu_set_idx_v1, 10);
+      if (isFinite(n)) S.setIdx = ((n % MENU_SETS.length) + MENU_SETS.length) % MENU_SETS.length;
+    }
+    if (typeof src.selected_menu_id_v1 === 'string' && src.selected_menu_id_v1) {
+      S.selectedId = src.selected_menu_id_v1;
+    }
+    if (typeof src.shop_checks_v1 === 'string' && src.shop_checks_v1) {
+      try {
+        var o = JSON.parse(src.shop_checks_v1);
+        if (o && typeof o === 'object' && !Array.isArray(o)) S.checks = o;
+      } catch (e) {}
+    }
+    if (typeof src.confirmed_v1 === 'string' && src.confirmed_v1) {
+      try {
+        var c = JSON.parse(src.confirmed_v1);
+        if (c && typeof c === 'object') S.confirmed = c;
+      } catch (e) {}
+    } else if (src.confirmed_v1 === '') {
+      S.confirmed = null;
+    }
+    if (typeof src.date_label_v1 === 'string') S.dateLabel = src.date_label_v1;
+    if (typeof src.evening_note_v1 === 'string') S.eveningNote = src.evening_note_v1;
+    if (typeof src.updated_at === 'string') S.updatedAt = src.updated_at;
+  }
+
+  /* ---------- helpers ---------- */
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  function currentSet() { return MENU_SETS[S.setIdx] || MENU_SETS[0]; }
+  function currentMenu() {
+    var set = currentSet();
+    var m = null;
+    for (var i = 0; i < set.length; i++) if (set[i].id === S.selectedId) m = set[i];
+    return m || set[0];
+  }
+
+  function kstTomorrowLabel() {
+    try {
+      var todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      var p = todayStr.split('-').map(Number);
+      var dt = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 1));
+      var wd = ['일', '월', '화', '수', '목', '금', '토'][dt.getUTCDay()];
+      return String(dt.getUTCMonth() + 1).padStart(2, '0') + '/' + String(dt.getUTCDate()).padStart(2, '0') + '(' + wd + ')';
+    } catch (e) { return ''; }
+  }
+
+  function fmtWhen(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    try {
+      var parts = new Intl.DateTimeFormat('ko-KR', {
+        timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(d);
+      var get = function (t) { for (var i = 0; i < parts.length; i++) if (parts[i].type === t) return parts[i].value; return ''; };
+      return get('month').replace(/[^0-9]/g, '') + '/' + get('day').replace(/[^0-9]/g, '') + ' ' + get('hour') + ':' + get('minute');
+    } catch (e) {
+      var mm = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
+      return mm + '/' + dd + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+  }
+
+  /* ---------- sync pill ---------- */
+
+  var syncMode = API ? 'syncing' : 'local';
+  function setSync(mode) {
+    syncMode = mode;
+    var pill = document.getElementById('syncPill');
+    var txt = document.getElementById('syncText');
+    pill.setAttribute('data-mode', mode);
+    txt.textContent =
+      mode === 'local' ? '로컬 모드 · 시트 연동 전' :
+      mode === 'syncing' ? '동기화 중…' :
+      mode === 'ok' ? '실시간 동기화됨' : '연결 끊김 · 재시도';
+  }
+
+  /* ---------- rendering ---------- */
+
+  function render() {
+    renderDatePill();
+    renderMenus();
+    renderFridge();
+    renderDetail();
+  }
+
+  function renderDatePill() {
+    var label = S.dateLabel || kstTomorrowLabel();
+    var note = S.eveningNote || '퇴근 후 일정 없음';
+    document.getElementById('datePill').textContent = (label ? label + ' · ' : '') + note;
+  }
+
+  function renderMenus() {
+    var set = currentSet();
+    var selId = currentMenu().id;
+    if (S.selectedId !== selId) S.selectedId = selId;
+
+    var menuList = document.getElementById('menuList');
+    menuList.innerHTML = '';
+
+    set.forEach(function (m, i) {
+      var btn = el('button', 'menu-card' + (m.id === selId ? ' selected' : ''));
+      btn.type = 'button';
+      btn.setAttribute('data-menu-id', m.id);
+      btn.setAttribute('aria-pressed', m.id === selId ? 'true' : 'false');
+
+      var kicker = el('div', 'menu-kicker');
+      kicker.appendChild(el('span', 'menu-idx', '메뉴 ' + (i + 1)));
+      if (m.zero) {
+        kicker.appendChild(el('span', 'badge zero', '0원 · 냉장고만'));
+      } else {
+        kicker.appendChild(el('span', 'badge buy', '장보기 필요'));
+      }
+      if (S.confirmed && S.confirmed.menu_id === m.id) {
+        kicker.appendChild(el('span', 'badge picked', '✓ 확정'));
+      }
+      btn.appendChild(kicker);
+      btn.appendChild(el('div', 'menu-title', m.title));
+      btn.appendChild(el('div', 'menu-meta', m.time + ' · ' + m.sub));
+
+      btn.addEventListener('click', function () {
+        if (S.selectedId === m.id) return;
+        S.selectedId = m.id;
+        commit({ selected_menu_id_v1: m.id });
+      });
+      menuList.appendChild(btn);
+    });
+  }
+
+  function renderFridge() {
+    var m = currentMenu();
+    var uses = m.uses || {};
+    var fridgeList = document.getElementById('fridgeList');
+    fridgeList.innerHTML = '';
+
+    if (!S.fridge.length) {
+      fridgeList.appendChild(el('div', 'fridge-empty', '비어 있어요. 아래 + 재료 추가로 넣어 주세요.'));
+      return;
+    }
+
+    S.fridge.forEach(function (item) {
+      var used = Object.prototype.hasOwnProperty.call(uses, item.id);
+      var b = el('button', 'fridge-item' + (used ? ' used' : ''));
+      b.type = 'button';
+      b.setAttribute('data-item-id', item.id);
+      b.setAttribute('aria-label', item.name + ' ' + item.amt + ' 수정');
+      b.appendChild(el('span', 'fi-name', item.emoji + ' ' + item.name));
+      b.appendChild(el('span', 'fi-amt' + (used ? ' used' : ''), item.amt || '있음'));
+      if (item.place) b.appendChild(el('span', 'fi-place', item.place));
+      b.addEventListener('click', function () { openSheet(item); });
+      fridgeList.appendChild(b);
+    });
+  }
+
+  function usesBox(menu) {
+    var box = el('div', 'uses-box');
+    box.appendChild(el('div', 'uses-title', menu.zero ? '냉장고 재료 사용량' : '함께 쓰는 냉장고 재료'));
+    Object.keys(menu.uses || {}).forEach(function (id) {
+      var amount = menu.uses[id];
+      var item = null;
+      for (var i = 0; i < S.fridge.length; i++) if (S.fridge[i].id === id) item = S.fridge[i];
+      var row = el('div', 'use-row' + (item ? '' : ' missing'));
+      row.appendChild(el('span', 'use-name', item ? (item.emoji + ' ' + item.name) : '(' + id + ')'));
+      var amt = el('span', 'use-amt');
+      if (item) {
+        amt.appendChild(el('strong', '', amount));
+        amt.appendChild(document.createTextNode(' 사용 · 보유 ' + (item.amt || '?')));
+      } else {
+        amt.textContent = amount + ' 필요 · 냉장고에 없음';
+      }
+      row.appendChild(amt);
+      box.appendChild(row);
+    });
+    return box;
+  }
+
+  function shopRow(menu, b) {
+    var checked = !!S.checks[b.k];
+    var row = el('div', 'shop-row' + (checked ? ' checked' : ''));
+    row.setAttribute('data-k', b.k);
+    row.setAttribute('role', 'checkbox');
+    row.setAttribute('aria-checked', checked ? 'true' : 'false');
+    row.tabIndex = 0;
+
+    var cb = el('span', 'cb');
+    cb.setAttribute('aria-checked', checked ? 'true' : 'false');
+    cb.setAttribute('aria-hidden', 'true');
+    row.appendChild(cb);
+
+    var main = el('div', 'shop-main');
+    main.appendChild(el('span', 'item-name', b.n));
+    var meta = el('div', 'shop-meta');
+    if (b.tag && TAG_LABEL[b.tag]) {
+      meta.appendChild(el('span', 'tag ' + b.tag, TAG_LABEL[b.tag]));
+    }
+    var qty = b.q + (b.price ? ' · ' + b.price : '');
+    meta.appendChild(el('span', 'qty', qty));
+    main.appendChild(meta);
+    row.appendChild(main);
+
+    if (b.url) {
+      var a = el('a', 'shop-link', '쿠팡 ↗');
+      a.href = b.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.setAttribute('aria-label', b.n + ' 쿠팡에서 보기');
+      a.addEventListener('click', function (e) { e.stopPropagation(); });
+      row.appendChild(a);
+    }
+
+    function toggle() {
+      var next = !S.checks[b.k];
+      if (next) S.checks[b.k] = true; else delete S.checks[b.k];
+      commit({ shop_checks_v1: JSON.stringify(S.checks) });
+    }
+    row.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('a')) return;
+      toggle();
+    });
+    row.addEventListener('keydown', function (e) {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); }
+    });
+    return row;
+  }
+
+  function renderDetail() {
+    var m = currentMenu();
+    var card = document.getElementById('detailCard');
+    card.innerHTML = '';
+
+    var isConfirmed = !!(S.confirmed && S.confirmed.menu_id === m.id);
+
+    /* header */
+    var hdr = el('div', 'detail-hdr');
+    var titleWrap = el('div');
+    titleWrap.appendChild(el('h2', '', m.title));
+    titleWrap.appendChild(el('div', 'detail-sub', '⏱ ' + m.time + ' · ' + m.sub));
+    hdr.appendChild(titleWrap);
+    if (isConfirmed) hdr.appendChild(el('span', 'confirmed-badge', '✓ 확정됨'));
+    card.appendChild(hdr);
+
+    if (m.zero) {
+      card.appendChild(el('div', 'zero-note', '추가 구매 없음 · 냉장고 재료만으로 바로 요리 가능'));
+      if (m.uses && Object.keys(m.uses).length) card.appendChild(usesBox(m));
+    } else {
+      var note = el('div', 'shop-note');
+      var nb = el('b', '', '쿠팡 로켓프레시 장보기');
+      note.appendChild(nb);
+      note.appendChild(document.createTextNode(' · 23:00~24:00 마감 · 와우 무료배송'));
+      card.appendChild(note);
+
+      var list = el('div', 'shop-list');
+      (m.buy || []).forEach(function (b) { list.appendChild(shopRow(m, b)); });
+      card.appendChild(list);
+
+      var hasLinks = (m.buy || []).some(function (b) { return !!b.url; });
+      var legend = el('div', 'shop-legend',
+        hasLinks
+          ? '로켓프레시 ✓ = 새벽 도착 확인된 상품 · 확인 필요 = 앱에서 로켓프레시 상품으로 바꿔 담기 · 일반택배 참고 = 배송비 별도. 링크 없는 품목은 쿠팡에서 이름으로 검색해 주세요.'
+          : '품목과 양만 정리했어요. 쿠팡 앱에서 이름으로 검색해 담아 주세요. 링크는 확인된 상품만 연결해요.');
+      card.appendChild(legend);
+
+      if (m.uses && Object.keys(m.uses).length) card.appendChild(usesBox(m));
+
+      var leftover = el('div', 'after-box');
+      leftover.appendChild(el('strong', '', '남을 재료 메모'));
+      leftover.appendChild(document.createTextNode(' · ' + m.leftover));
+      card.appendChild(leftover);
+    }
+
+    /* confirm block */
+    var confirmBox = el('div', 'confirm-box');
+
+    var whoRow = el('div', 'who-row');
+    whoRow.appendChild(el('span', 'who-label', '확정 기록 이름'));
+    ['재일', '선영'].forEach(function (n) {
+      var chip = el('button', 'who-chip' + (who === n ? ' on' : ''), n);
+      chip.type = 'button';
+      chip.setAttribute('aria-pressed', who === n ? 'true' : 'false');
+      chip.addEventListener('click', function () {
+        who = n;
+        try { localStorage.setItem(WHO_KEY, n); } catch (e) {}
+        renderDetail();
+      });
+      whoRow.appendChild(chip);
+    });
+    confirmBox.appendChild(whoRow);
+
+    var btn = el('button', 'confirm-btn' + (isConfirmed ? ' done' : ''),
+      isConfirmed ? '✓ 확정됨 · 다시 누르면 새로 기록해요' : '이 메뉴로 확정하기');
+    btn.type = 'button';
+    btn.id = 'confirmBtn';
+    btn.addEventListener('click', confirmSelected);
+    confirmBox.appendChild(btn);
+
+    var latest = history[0] || null;
+    if (!latest && S.confirmed) {
+      latest = { timestamp: S.confirmed.at, menu_title: S.confirmed.menu_title, by: S.confirmed.by };
+    }
+    if (latest) {
+      var line = '최근 확정 · ' + (fmtWhen(latest.timestamp) ? fmtWhen(latest.timestamp) + ' ' : '') +
+        (latest.menu_title || '') + (latest.by ? ' (' + latest.by + ')' : '');
+      confirmBox.appendChild(el('div', 'history-line', line));
+    }
+
+    card.appendChild(confirmBox);
+  }
+
+  /* ---------- toast ---------- */
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2300);
+  }
+
+  /* ---------- commit / sync ---------- */
+
+  function commit(patch) {
+    S.updatedAt = new Date().toISOString();
+    if (API) Object.keys(patch).forEach(function (k) { dirty[k] = patch[k]; });
+    saveLocal();
+    render();
+    if (API) scheduleFlush();
+  }
+
+  function markAllDirty() {
+    dirty.fridge_items_v1 = JSON.stringify(S.fridge);
+    dirty.menu_set_idx_v1 = String(S.setIdx);
+    dirty.selected_menu_id_v1 = S.selectedId;
+    dirty.shop_checks_v1 = JSON.stringify(S.checks);
+    dirty.confirmed_v1 = S.confirmed ? JSON.stringify(S.confirmed) : '';
+    scheduleFlush();
+  }
+
+  function scheduleFlush() {
+    if (!API) return;
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = setTimeout(flushDirty, 220);
+  }
+
+  function apiGet() {
+    var url = API + (API.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+    return fetch(url, { method: 'GET', cache: 'no-store', redirect: 'follow' }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    });
+  }
+
+  function apiPost(payload) {
+    return fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow',
+      cache: 'no-store'
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    });
+  }
+
+  function applyServerResponse(res) {
+    if (res && res.state) {
+      if (typeof res.state.updated_at === 'string') lastSeenUpdated = res.state.updated_at;
+      adoptServerState(res.state);
+    }
+    if (res && Array.isArray(res.history)) history = res.history;
+    saveLocal();
+    render();
+  }
+
+  function flushDirty() {
+    if (!API || flushing) return Promise.resolve();
+    var keys = Object.keys(dirty);
+    if (!keys.length) return Promise.resolve();
+    flushing = true;
+    var patch = {};
+    keys.forEach(function (k) { patch[k] = dirty[k]; delete dirty[k]; });
+    return apiPost({ action: 'set_state', patch: patch }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.error) || 'sync error');
+      applyServerResponse(res);
+      setSync('ok');
+    }).catch(function () {
+      Object.keys(patch).forEach(function (k) { if (dirty[k] === undefined) dirty[k] = patch[k]; });
+      setSync('error');
+    }).then(function () {
+      flushing = false;
+      if (Object.keys(dirty).length) scheduleFlush();
+    });
+  }
+
+  function retryPendingConfirm() {
+    if (!pendingConfirm) return Promise.resolve();
+    return apiPost(pendingConfirm).then(function (res) {
+      if (res && res.ok) {
+        pendingConfirm = null;
+        applyServerResponse(res);
+        setSync('ok');
+      }
+    }).catch(function () { /* keep pending */ });
+  }
+
+  function pull() {
+    if (!API) return Promise.resolve();
+    if (document.hidden && pulledOnce) return Promise.resolve();
+    var chain = Promise.resolve();
+    if (pendingConfirm) chain = chain.then(retryPendingConfirm);
+    if (Object.keys(dirty).length && !flushing) chain = chain.then(flushDirty);
+    return chain.then(function () { return apiGet(); }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.error) || 'sync error');
+      var serverUpdated = (res.state && typeof res.state.updated_at === 'string') ? res.state.updated_at : '';
+      if (!pulledOnce) {
+        pulledOnce = true;
+        if (serverUpdated) {
+          var localMs = Date.parse(S.updatedAt || '');
+          var serverMs = Date.parse(serverUpdated);
+          if (isFinite(localMs) && isFinite(serverMs) && localMs > serverMs + 1500) {
+            markAllDirty();
+          } else {
+            lastSeenUpdated = serverUpdated;
+            applyServerResponse(res);
+          }
+        } else {
+          markAllDirty();
+        }
+      } else if (serverUpdated && serverUpdated !== lastSeenUpdated) {
+        lastSeenUpdated = serverUpdated;
+        applyServerResponse(res);
+      } else if (Array.isArray(res.history) && !history.length) {
+        history = res.history;
+        renderDetail();
+      }
+      setSync('ok');
+    }).catch(function () {
+      setSync('error');
+    });
+  }
+
+  function confirmSelected() {
+    var m = currentMenu();
+    var at = new Date().toISOString();
+    var rec = { menu_id: m.id, menu_title: m.title, by: who, at: at, note: '' };
+    S.confirmed = rec;
+    history = [{ timestamp: at, menu_id: m.id, menu_title: m.title, by: who, note: '' }]
+      .concat(history.filter(function (h) { return !(h.menu_id === m.id && h.timestamp === at); }))
+      .slice(0, 30);
+    S.updatedAt = at;
+    saveLocal();
+    render();
+
+    if (!API) {
+      showToast('확정됐어요 · 이 기기에 저장했어요');
+      return;
+    }
+
+    setSync('syncing');
+    apiPost({ action: 'confirm_menu', menu_id: m.id, menu_title: m.title, by: who, note: '', set_idx: S.setIdx })
+      .then(function (res) {
+        if (!res || !res.ok) throw new Error((res && res.error) || 'sync error');
+        pendingConfirm = null;
+        applyServerResponse(res);
+        setSync('ok');
+        showToast('확정됐어요 · 실시간 동기화됐어요');
+      })
+      .catch(function () {
+        pendingConfirm = { action: 'confirm_menu', menu_id: m.id, menu_title: m.title, by: who, note: '', set_idx: S.setIdx };
+        setSync('error');
+        showToast('기기에 저장했어요 · 동기화는 다시 시도할게요');
+      });
+  }
+
+  /* ---------- bottom sheet editor ---------- */
+
+  var editingId = null;
+  var editPlace = '냉장실';
+  var sheetBg = document.getElementById('sheetBg');
+  var editEmoji = document.getElementById('editEmoji');
+  var editName = document.getElementById('editName');
+  var editAmt = document.getElementById('editAmt');
+  var sheetDelete = document.getElementById('sheetDelete');
+  var sheetTitle = document.getElementById('sheetTitle');
+  var placeRow = document.getElementById('placeRow');
+
+  function renderPlaceRow() {
+    placeRow.innerHTML = '';
+    PLACES.forEach(function (p) {
+      var b = el('button', 'place-chip' + (editPlace === p ? ' on' : ''), p);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', editPlace === p ? 'true' : 'false');
+      b.addEventListener('click', function () { editPlace = p; renderPlaceRow(); });
+      placeRow.appendChild(b);
+    });
+  }
+
+  function openSheet(item) {
+    editingId = item ? item.id : null;
+    sheetTitle.textContent = item ? '재료 수정' : '새 재료 추가';
+    editEmoji.value = item ? (item.emoji || '') : '';
+    editName.value = item ? item.name : '';
+    editAmt.value = item ? (item.amt || '') : '';
+    editPlace = (item && item.place) ? item.place : '냉장실';
+    if (PLACES.indexOf(editPlace) < 0) editPlace = '기타';
+    sheetDelete.style.display = item ? 'block' : 'none';
+    renderPlaceRow();
+    sheetBg.classList.add('open');
+    setTimeout(function () { editName.focus(); }, 40);
+  }
+
+  function closeSheet() {
+    sheetBg.classList.remove('open');
+    editingId = null;
+  }
+
+  function saveSheet() {
+    var emoji = (editEmoji.value || '').trim() || '📦';
+    var name = (editName.value || '').trim();
+    var amt = (editAmt.value || '').trim() || '있음';
+    if (!name) { editName.focus(); showToast('재료 이름을 넣어 주세요'); return; }
+    var arr = S.fridge.map(function (x) { return Object.assign({}, x); });
+    var wasEdit = !!editingId;
+    if (editingId) {
+      for (var i = 0; i < arr.length; i++) {
+        if (arr[i].id === editingId) { arr[i] = Object.assign({}, arr[i], { emoji: emoji, name: name, amt: amt, place: editPlace }); }
+      }
+    } else {
+      arr.push({ id: 'u_' + Date.now().toString(36), emoji: emoji, name: name, amt: amt, place: editPlace });
+    }
+    S.fridge = arr;
+    closeSheet();
+    commit({ fridge_items_v1: JSON.stringify(S.fridge) });
+    showToast(wasEdit ? '재료를 저장했어요' : '재료를 추가했어요');
+  }
+
+  function deleteSheetItem() {
+    if (!editingId) return;
+    var id = editingId;
+    S.fridge = S.fridge.filter(function (x) { return x.id !== id; });
+    closeSheet();
+    commit({ fridge_items_v1: JSON.stringify(S.fridge) });
+    showToast('재료를 삭제했어요');
+  }
+
+  /* ---------- events ---------- */
+
+  document.getElementById('moreBtn').addEventListener('click', function () {
+    var next = (S.setIdx + 1) % MENU_SETS.length;
+    S.setIdx = next;
+    S.selectedId = MENU_SETS[next][0].id;
+    commit({ menu_set_idx_v1: String(S.setIdx), selected_menu_id_v1: S.selectedId });
+    showToast('메뉴 세트 ' + (next + 1) + ' / ' + MENU_SETS.length);
+  });
+
+  document.getElementById('addFridgeBtn').addEventListener('click', function () { openSheet(null); });
+  document.getElementById('sheetCancel').addEventListener('click', closeSheet);
+  document.getElementById('sheetSave').addEventListener('click', saveSheet);
+  sheetDelete.addEventListener('click', deleteSheetItem);
+  sheetBg.addEventListener('click', function (e) { if (e.target === sheetBg) closeSheet(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && sheetBg.classList.contains('open')) closeSheet();
+  });
+  editAmt.addEventListener('keydown', function (e) { if (e.key === 'Enter') saveSheet(); });
+  editEmoji.addEventListener('keydown', function (e) { if (e.key === 'Enter') editName.focus(); });
+  editName.addEventListener('keydown', function (e) { if (e.key === 'Enter') editAmt.focus(); });
+
+  /* ---------- boot ---------- */
+
+  loadLocal();
+  /* keep the selected menu inside the current set */
+  (function () {
+    var set = currentSet();
+    var found = set.some(function (m) { return m.id === S.selectedId; });
+    if (!found) S.selectedId = set[0].id;
+  })();
+  setSync(syncMode);
+  render();
+
+  if (API) {
+    pull();
+    setInterval(function () { if (!document.hidden) pull(); }, 15000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+  }
+})();
+</script>
+</body>
+</html>

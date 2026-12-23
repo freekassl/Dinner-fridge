@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="저녁냉장고">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E9F4FF"/>
+      <stop offset="0.5" stop-color="#C5E1FF"/>
+      <stop offset="1" stop-color="#9CCBFF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.4" r="0.6">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.58" stop-color="#F1F6FC"/>
+      <stop offset="1" stop-color="#C3D8EC"/>
+    </linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E8F1FA"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16283C"/>
+      <stop offset="0.55" stop-color="#294663"/>
+      <stop offset="1" stop-color="#3E6183"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8CB8EC"/>
+      <stop offset="1" stop-color="#4A7EC8"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF97A8"/>
+      <stop offset="1" stop-color="#FF5F7B"/>
+    </linearGradient>
+    <clipPath id="glassClip">
+      <rect x="540" y="200" width="146" height="216" rx="30"/>
+    </clipPath>
+    <filter id="blur" x="-50%" y="-200%" width="200%" height="500%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="drop" x="-20%" y="-10%" width="140%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#3F74B5" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+
+  <!-- soft sparkles in the ice air -->
+  <path d="M192 220 l10 26 26 10 -26 10 -10 26 -10 -26 -26 -10 26 -10z" fill="#FFFFFF" opacity="0.95"/>
+  <path d="M846 262 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7z" fill="#FFFFFF" opacity="0.85"/>
+  <circle cx="862" cy="188" r="9" fill="#FFFFFF" opacity="0.65"/>
+  <circle cx="158" cy="372" r="7" fill="#FFFFFF" opacity="0.6"/>
+  <circle cx="880" cy="700" r="10" fill="#FFFFFF" opacity="0.45"/>
+
+  <!-- ground shadow -->
+  <ellipse cx="512" cy="896" rx="240" ry="26" fill="#2F66AB" opacity="0.34" filter="url(#blur)"/>
+
+  <!-- feet -->
+  <rect x="356" y="828" width="60" height="66" rx="20" fill="#A9C9E8"/>
+  <rect x="608" y="828" width="60" height="66" rx="20" fill="#A9C9E8"/>
+
+  <!-- side-by-side fridge body -->
+  <g filter="url(#drop)">
+    <rect x="296" y="146" width="432" height="724" rx="74" fill="url(#body)"/>
+  </g>
+  <rect x="296" y="146" width="432" height="724" rx="74" fill="none" stroke="#AECBE8" stroke-width="5"/>
+
+  <!-- doors: left / right -->
+  <rect x="314" y="164" width="192" height="688" rx="46" fill="url(#door)" stroke="#C8DBEF" stroke-width="5"/>
+  <rect x="518" y="164" width="192" height="688" rx="46" fill="url(#door)" stroke="#C8DBEF" stroke-width="5"/>
+  <!-- center seam shadow -->
+  <line x1="512" y1="170" x2="512" y2="846" stroke="#8FA9C6" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- door gloss -->
+  <rect x="334" y="192" width="12" height="612" rx="6" fill="#FFFFFF" opacity="0.55"/>
+  <rect x="536" y="440" width="10" height="380" rx="5" fill="#FFFFFF" opacity="0.45"/>
+
+  <!-- handles beside the seam -->
+  <rect x="472" y="472" width="17" height="168" rx="8.5" fill="url(#handle)"/>
+  <rect x="535" y="472" width="17" height="168" rx="8.5" fill="url(#handle)"/>
+  <rect x="476" y="479" width="4.5" height="154" rx="2.2" fill="#FFFFFF" opacity="0.5"/>
+  <rect x="539" y="479" width="4.5" height="154" rx="2.2" fill="#FFFFFF" opacity="0.5"/>
+
+  <!-- small heart magnet on the left door -->
+  <g>
+    <path d="M415 356 C 415 356 386 337 386 316 C 386 303 396 294 407 294 C 412 294 415 298 415 302 C 415 298 418 294 423 294 C 434 294 444 303 444 316 C 444 337 415 356 415 356 Z" fill="url(#heart)"/>
+    <path d="M399 312 C 400 305 406 300 412 300" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <!-- InstaView tinted glass on the right door (top) -->
+  <rect x="540" y="200" width="146" height="216" rx="30" fill="url(#glass)"/>
+  <g clip-path="url(#glassClip)">
+    <!-- soft interior light -->
+    <rect x="540" y="300" width="146" height="120" fill="#7FB7E6" opacity="0.22"/>
+    <!-- shelf -->
+    <rect x="540" y="366" width="146" height="5" fill="#DCEBFA" opacity="0.42"/>
+
+    <!-- juice bottle (mint) -->
+    <rect x="556" y="298" width="24" height="68" rx="8" fill="#8FE0CF"/>
+    <rect x="562" y="284" width="12" height="20" rx="5" fill="#8FE0CF"/>
+    <rect x="560" y="274" width="16" height="13" rx="4" fill="#EAF8F3"/>
+    <rect x="556" y="322" width="24" height="13" fill="#FFFFFF" opacity="0.55"/>
+
+    <!-- soda can (coral) -->
+    <rect x="592" y="310" width="32" height="56" rx="7" fill="#FFAE80"/>
+    <rect x="592" y="336" width="32" height="9" fill="#FFFFFF" opacity="0.6"/>
+    <ellipse cx="608" cy="312" rx="14" ry="4.5" fill="#FFE0C8"/>
+
+    <!-- milk carton (white) -->
+    <polygon points="636,320 653,300 670,320" fill="#E6F0FA"/>
+    <rect x="636" y="318" width="34" height="48" rx="4" fill="#F8FCFF"/>
+    <rect x="641" y="332" width="24" height="12" rx="3" fill="#7FB2EC"/>
+
+    <!-- apple (red) -->
+    <circle cx="652" cy="350" r="16" fill="#FF8A7C"/>
+    <path d="M652 336 q 3 -8 11 -9" fill="none" stroke="#BFE8C8" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- glass reflection -->
+    <polygon points="540,252 604,200 646,200 540,300" fill="#FFFFFF" opacity="0.12"/>
+    <path d="M556 214 q 26 -8 50 -6" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.32"/>
+  </g>
+  <rect x="540" y="200" width="146" height="216" rx="30" fill="none" stroke="#12253A" stroke-width="5" opacity="0.85"/>
+  <rect x="544" y="204" width="138" height="208" rx="26" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.18"/>
+
+  <!-- thin brand strip on left door top -->
+  <rect x="372" y="222" width="76" height="8" rx="4" fill="#C9DCF0"/>
+</svg>
